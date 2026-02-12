@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BBQ OTC Queue</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0f14" />
+
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#121826; --card:#0f172a; --text:#e5e7eb;
+      --muted:#9ca3af; --accent:#22c55e; --warn:#f59e0b; --hot:#ef4444;
+      --ready:#10b981; --btn:#1f2937; --btn2:#111827;
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 18px;
+      --gap: 14px;
+      --font: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    [data-theme="light"]{
+      --bg:#f6f7fb; --panel:#ffffff; --card:#ffffff; --text:#0f172a;
+      --muted:#475569; --btn:#e5e7eb; --btn2:#cbd5e1;
+      --shadow: 0 10px 25px rgba(2,6,23,.10);
+    }
+
+    *{box-sizing:border-box;}
+    body{margin:0; font-family:var(--font); background:var(--bg); color:var(--text);}
+    .app{min-height:100vh; display:flex; flex-direction:column;}
+    header{
+      padding:12px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between;
+      background:linear-gradient(180deg, rgba(255,255,255,.04), transparent);
+      position:sticky; top:0; z-index:10; backdrop-filter: blur(8px);
+    }
+    .brand{display:flex; gap:10px; align-items:center;}
+    .pill{padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.06); font-size:12px; color:var(--muted);}
+    .row{display:flex; gap:10px; align-items:center;}
+    .btn{
+      border:none; border-radius:14px; padding:12px 14px; background:var(--btn); color:var(--text);
+      cursor:pointer; box-shadow:var(--shadow); font-weight:700;
+      touch-action: manipulation;
+    }
+    .btn:active{transform:scale(.98);}
+    .btn.small{padding:9px 12px; font-weight:700; box-shadow:none; background:rgba(255,255,255,.06);}
+    .btn.green{background:var(--accent); color:#04120a;}
+    .btn.warn{background:var(--warn); color:#0b0f14;}
+    .btn.red{background:var(--hot); color:#190406;}
+    .btn.ghost{background:transparent; box-shadow:none; border:1px solid rgba(255,255,255,.12);}
+    [data-theme="light"] .btn.ghost{border:1px solid rgba(2,6,23,.15);}
+
+    main{flex:1; padding:14px; display:grid; gap:var(--gap);}
+    .grid2{display:grid; gap:var(--gap); grid-template-columns: 1fr;}
+    @media (min-width: 900px){ .grid2{grid-template-columns: 420px 1fr;} }
+
+    .panel{
+      background:var(--panel); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow);
+      border:1px solid rgba(255,255,255,.06);
+    }
+    [data-theme="light"] .panel{border:1px solid rgba(2,6,23,.08);}
+
+    .h{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;}
+    .h h2{margin:0; font-size:16px; letter-spacing:.2px;}
+    .muted{color:var(--muted); font-size:12px;}
+
+    /* LOGIN */
+    .center{display:grid; place-items:center; padding:20px;}
+    .login-card{width:min(520px, 100%); background:var(--panel); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);}
+    .field{display:grid; gap:8px; margin:10px 0;}
+    input{
+      width:100%; padding:14px 14px; border-radius:14px; border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.04); color:var(--text); font-size:16px;
+      outline:none;
+    }
+    [data-theme="light"] input{border:1px solid rgba(2,6,23,.12); background:#f1f5f9;}
+    label{font-weight:700; font-size:13px;}
+    .two{display:grid; grid-template-columns:1fr; gap:10px;}
+    @media (min-width: 560px){ .two{grid-template-columns:1fr 1fr;} }
+
+    /* ORDER ENTRY */
+    .orderNo{font-size:42px; font-weight:900; letter-spacing:1px;}
+    .menuGrid{display:grid; gap:10px; grid-template-columns:1fr 1fr;}
+    .menuBtn{
+      background:var(--card); border:1px solid rgba(255,255,255,.08);
+      border-radius:18px; padding:16px; display:flex; justify-content:space-between; align-items:center;
+      font-weight:900; font-size:18px; cursor:pointer;
+      touch-action: manipulation;
+    }
+    .menuBtn .qty{font-size:22px; color:var(--accent);}
+    .menuBtn:active{transform:scale(.99);}
+
+    .qtyRow{display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:10px;}
+    .toggleRow{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+    .chip{
+      padding:12px 14px; border-radius:999px; background:rgba(255,255,255,.06); cursor:pointer;
+      border:1px solid rgba(255,255,255,.10); font-weight:900;
+      user-select:none;
+    }
+    .chip.on{background:rgba(34,197,94,.18); border-color:rgba(34,197,94,.45);}
+    .bigConfirm{width:100%; padding:18px; border-radius:18px; font-size:22px; margin-top:12px;}
+
+    /* QUEUE */
+    .columns{display:grid; gap:var(--gap); grid-template-columns: 1fr;}
+    @media (min-width: 900px){ .columns{grid-template-columns: 1fr 1fr 1fr;} }
+
+    .colHead{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+    .colHead .tag{font-weight:900; font-size:12px; padding:6px 10px; border-radius:999px;}
+    .tag.q{background:rgba(245,158,11,.15); color:#fbbf24;}
+    .tag.g{background:rgba(239,68,68,.15); color:#fb7185;}
+    .tag.r{background:rgba(16,185,129,.15); color:#34d399;}
+
+    .orderCard{
+      background:var(--card); border:1px solid rgba(255,255,255,.08);
+      border-radius:18px; padding:12px; box-shadow:none;
+      display:grid; gap:6px; cursor:pointer; touch-action: manipulation;
+    }
+    .orderTop{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+    .orderNum{font-size:28px; font-weight:1000;}
+    .itemsLine{color:var(--text); font-weight:800;}
+    .timer{font-size:12px; color:var(--muted); font-weight:900;}
+
+    /* DISPLAY MODE */
+    .display{
+      border-radius:var(--radius); background:linear-gradient(180deg, rgba(255,255,255,.04), transparent);
+      border:1px solid rgba(255,255,255,.08);
+      padding:16px; text-align:center;
+      min-height:240px;
+      display:grid; gap:14px; align-content:center;
+    }
+    .bigTitle{font-size:22px; font-weight:1000; letter-spacing:.8px;}
+    .bigNum{font-size:84px; font-weight:1100; line-height:1;}
+    .readyRow{display:flex; flex-wrap:wrap; justify-content:center; gap:10px;}
+    .readyChip{font-size:28px; font-weight:1000; padding:10px 16px; border-radius:18px; background:rgba(16,185,129,.15); border:1px solid rgba(16,185,129,.35);}
+
+    /* LOCK OVERLAY */
+    .overlay{
+      position:fixed; inset:0; background:rgba(0,0,0,.70);
+      display:none; z-index:100; place-items:center; padding:18px;
+    }
+    .overlay.show{display:grid;}
+    .lockCard{
+      width:min(520px, 100%); background:var(--panel); border-radius:var(--radius); padding:16px;
+      box-shadow:var(--shadow); text-align:center;
+    }
+    .pinDots{letter-spacing:8px; font-size:26px; font-weight:1000; margin:12px 0;}
+    .pinGrid{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;}
+    .pinBtn{padding:18px; font-size:22px; font-weight:1000; border-radius:16px; background:var(--btn); border:none; color:var(--text); cursor:pointer;}
+    .statusBar{display:flex; gap:10px; align-items:center; justify-content:space-between;}
+    .net{font-size:12px; font-weight:900;}
+    .net.off{color:#fca5a5;}
+    .net.on{color:#86efac;}
+    .toast{
+      position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+      background:rgba(0,0,0,.75); color:#fff; padding:10px 12px; border-radius:999px;
+      display:none; z-index:120;
+      font-weight:900; font-size:13px;
+    }
+    .toast.show{display:block;}
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+<div class="app" id="app" data-theme="dark">
+  <header>
+    <div class="brand">
+      <div style="font-weight:1000;">BBQ OTC</div>
+      <div class="pill" id="who">Not signed in</div>
+      <div class="pill net off" id="net">OFFLINE</div>
+    </div>
+
+    <div class="row">
+      <button class="btn small" id="btnTheme">🌙/☀️</button>
+      <button class="btn small" id="btnLock">🔒 Lock</button>
+      <button class="btn small" id="btnUndo">↩️ Undo</button>
+      <button class="btn small ghost" id="btnLogout">Logout</button>
+    </div>
+  </header>
+
+  <!-- LOGIN VIEW -->
+  <div id="viewLogin" class="center" style="display:none;">
+    <div class="login-card">
+      <div class="h">
+        <h2>Staff Login</h2>
+        <div class="muted">Username + Password + Verification Code</div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label>Username</label>
+          <input id="lgUser" placeholder="e.g. cashier1" autocomplete="username">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="lgPass" type="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Send code to</label>
+        <div class="row" style="justify-content:flex-start; flex-wrap:wrap;">
+          <button class="btn small" id="sendEmail">📧 Email OTP</button>
+          <button class="btn small" id="sendSMS">📱 SMS OTP</button>
+          <div class="muted">(*SMS requires Supabase Phone Auth + provider)</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Verification Code</label>
+        <input id="lgCode" placeholder="6-digit code">
+      </div>
+
+      <button class="btn green bigConfirm" id="btnLogin">LOGIN</button>
+      <div class="muted" id="loginHint" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- MAIN VIEW -->
+  <main id="viewMain" style="display:none;">
+    <div class="grid2">
+      <!-- ORDER ENTRY -->
+      <section class="panel">
+        <div class="h">
+          <h2>Order Entry</h2>
+          <div class="muted">Target: 5–8 seconds</div>
+        </div>
+
+        <div class="statusBar">
+          <div>
+            <div class="muted">Next Order</div>
+            <div class="orderNo" id="nextOrder">#---</div>
+          </div>
+          <div class="row">
+            <button class="btn small" id="btnClear">Clear</button>
+            <button class="btn small warn" id="btnDisplayMode">📺 Display</button>
+          </div>
+        </div>
+
+        <div class="menuGrid" style="margin-top:12px;">
+          <button class="menuBtn" data-item="pork">Pork BBQ <span class="qty" id="q_pork">0</span></button>
+          <button class="menuBtn" data-item="chicken">Chicken BBQ <span class="qty" id="q_chicken">0</span></button>
+          <button class="menuBtn" data-item="isaw">Isaw <span class="qty" id="q_isaw">0</span></button>
+          <button class="menuBtn" data-item="rice">Rice <span class="qty" id="q_rice">0</span></button>
+          <button class="menuBtn" data-item="drinks">Drinks <span class="qty" id="q_drinks">0</span></button>
+          <button class="menuBtn" id="btnMinus">– Qty <span class="qty">Tap item</span></button>
+        </div>
+
+        <div class="toggleRow">
+          <div class="chip" id="tgSpicy">🔥 Spicy</div>
+          <div class="chip" id="tgSauce">🍯 Extra sauce</div>
+          <div class="chip" id="tgSound">🔔 Sound</div>
+          <div class="chip on" id="tgTTS">🔊 TTS</div>
+        </div>
+
+        <button class="btn green bigConfirm" id="btnConfirm">CONFIRM ORDER</button>
+        <div class="muted" style="margin-top:10px;">Tap menu item to increase. Tap “– Qty” then item to decrease.</div>
+      </section>
+
+      <!-- QUEUE + DISPLAY -->
+      <section class="panel">
+        <div class="h">
+          <h2>Live Queue</h2>
+          <div class="row">
+            <button class="btn small" id="btnRefresh">↻</button>
+            <button class="btn small" id="btnLockView">🔒 Lock Screen</button>
+          </div>
+        </div>
+
+        <div class="columns">
+          <div>
+            <div class="colHead">
+              <div class="tag q">🟨 QUEUED</div>
+              <div class="muted" id="countQueued">0</div>
+            </div>
+            <div id="colQueued" style="display:grid; gap:10px;"></div>
+          </div>
+
+          <div>
+            <div class="colHead">
+              <div class="tag g">🔥 GRILLING</div>
+              <div class="muted" id="countGrilling">0</div>
+            </div>
+            <div id="colGrilling" style="display:grid; gap:10px;"></div>
+          </div>
+
+          <div>
+            <div class="colHead">
+              <div class="tag r">✅ READY</div>
+              <div class="muted" id="countReady">0</div>
+            </div>
+            <div id="colReady" style="display:grid; gap:10px;"></div>
+          </div>
+        </div>
+
+        <div class="display" id="displayBox" style="margin-top:14px; display:none;">
+          <div class="bigTitle">NOW SERVING</div>
+          <div class="bigNum" id="nowServing">#---</div>
+
+          <div class="bigTitle" style="margin-top:6px;">READY FOR PICKUP</div>
+          <div class="readyRow" id="readyList"></div>
+
+          <div class="muted">Tilt tablet toward customers • readable at 2–3 meters</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- LOCK OVERLAY -->
+  <div class="overlay" id="lockOverlay">
+    <div class="lockCard">
+      <div style="font-size:18px; font-weight:1000;">Screen Locked</div>
+      <div class="muted">Enter PIN to unlock</div>
+
+      <div class="pinDots" id="pinDots">○ ○ ○ ○</div>
+
+      <div class="pinGrid" id="pinGrid"></div>
+
+      <div class="row" style="justify-content:center; margin-top:10px;">
+        <button class="btn small" id="pinBack">⌫</button>
+        <button class="btn small red" id="pinClear">Clear</button>
+      </div>
+      <div class="muted" style="margin-top:10px;">Default PIN: <b>1234</b> (change in code)</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* =======================
+   CONFIG
+======================= */
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const ITEM_LABEL = {
+  pork: "Pork",
+  chicken: "Chicken",
+  isaw: "Isaw",
+  rice: "Rice",
+  drinks: "Drinks",
+};
+
+const STATUS_FLOW = {
+  queued: "grilling",
+  grilling: "ready",
+  ready: "completed"
+};
+
+const PIN_CODE = "1234"; // change this
+
+/* =======================
+   OFFLINE STORAGE (IndexedDB)
+   - Autosave draft
+   - Pending actions (create/update) queue
+======================= */
+const DB_NAME = "bbq_otc_v1";
+const DB_VER = 1;
+let idb;
+
+function openIDB(){
+  return new Promise((resolve, reject)=>{
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if(!db.objectStoreNames.contains("draft")) db.createObjectStore("draft");
+      if(!db.objectStoreNames.contains("pending")) db.createObjectStore("pending", { keyPath:"id" });
+      if(!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+function idbPut(store, key, val){
+  return new Promise((resolve, reject)=>{
+    const tx = idb.transaction(store,"readwrite");
+    const st = tx.objectStore(store);
+    const req = (store==="pending") ? st.put(val) : st.put(val, key);
+    req.onsuccess = ()=> resolve();
+    req.onerror = ()=> reject(req.error);
+  });
+}
+function idbGet(store, key){
+  return new Promise((resolve, reject)=>{
+    const tx = idb.transaction(store,"readonly");
+    const st = tx.objectStore(store);
+    const req = st.get(key);
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+function idbDel(store, key){
+  return new Promise((resolve, reject)=>{
+    const tx = idb.transaction(store,"readwrite");
+    const st = tx.objectStore(store);
+    const req = st.delete(key);
+    req.onsuccess = ()=> resolve();
+    req.onerror = ()=> reject(req.error);
+  });
+}
+function idbGetAll(store){
+  return new Promise((resolve, reject)=>{
+    const tx = idb.transaction(store,"readonly");
+    const st = tx.objectStore(store);
+    const req = st.getAll();
+    req.onsuccess = ()=> resolve(req.result || []);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+
+/* =======================
+   UI STATE
+======================= */
+const $ = (id)=>document.getElementById(id);
+
+const state = {
+  session: null,
+  profile: null,
+  draft: { pork:0, chicken:0, isaw:0, rice:0, drinks:0, spicy:false, sauce:false },
+  decMode: false,
+  sound: false,
+  tts: true,
+  displayMode: false,
+  lastActions: [], // undo stack
+  orders: [],
+  pinEntered: ""
+};
+
+function pad3(n){ return String(n).padStart(3,"0"); }
+function orderHash(id){ return `#${pad3(Number(id)%1000 || id)}`; } // simple visual; DB id is actual
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1400);
+}
+
+/* =======================
+   NETWORK STATUS
+======================= */
+function setNetUI(){
+  const online = navigator.onLine;
+  $("net").textContent = online ? "ONLINE" : "OFFLINE";
+  $("net").classList.toggle("on", online);
+  $("net").classList.toggle("off", !online);
+}
+window.addEventListener("online", ()=>{ setNetUI(); syncPending(); });
+window.addEventListener("offline", setNetUI);
+
+/* =======================
+   THEME
+======================= */
+function toggleTheme(){
+  const app = $("app");
+  app.dataset.theme = (app.dataset.theme==="dark") ? "light" : "dark";
+  localStorage.setItem("theme", app.dataset.theme);
+}
+
+/* =======================
+   LOCK SCREEN
+======================= */
+function showLock(show=true){
+  $("lockOverlay").classList.toggle("show", show);
+  state.pinEntered = "";
+  renderPinDots();
+}
+function renderPinDots(){
+  const dots = state.pinEntered.length;
+  $("pinDots").textContent = ["○","○","○","○"].map((d,i)=> i<dots ? "●" : "○").join(" ");
+}
+function pinPress(d){
+  if(state.pinEntered.length>=4) return;
+  state.pinEntered += d;
+  renderPinDots();
+  if(state.pinEntered.length===4){
+    if(state.pinEntered === PIN_CODE){
+      toast("Unlocked");
+      showLock(false);
+    } else {
+      toast("Wrong PIN");
+      state.pinEntered = "";
+      renderPinDots();
+    }
+  }
+}
+
+/* =======================
+   LOGIN (Username + Password + OTP)
+   - Step 1: sign in with email/password after looking up username->email
+   - Step 2: OTP step using email or SMS (Supabase supports OTP auth).
+   IMPORTANT: This is a simplified flow. For true “2-step after password”
+   you typically use MFA/TOTP or an Edge Function for custom OTP.
+======================= */
+async function getEmailByUsername(username){
+  // We store username in profiles table; but profiles only has id.
+  // Practical approach: use a helper table mapping username->email OR
+  // store username in auth user metadata and query via admin (not possible from client).
+  //
+  // SIMPLE WORKABLE OPTION:
+  // Use EMAIL as "username" in real deployment.
+  //
+  // For now: assume username is actually the user's email.
+  // If you really want username like "cashier1", do a tiny mapping table with public select
+  // limited to authenticated users, or do an Edge Function lookup.
+  return username.includes("@") ? username : null;
+}
+
+async function sendEmailOTP(email){
+  // Sends magic-link/OTP email (Supabase)
+  const { error } = await supabase.auth.signInWithOtp({ email });
+  if(error) throw error;
+}
+async function sendSMSOTP(phone){
+  const { error } = await supabase.auth.signInWithOtp({ phone });
+  if(error) throw error;
+}
+async function verifyOTP({ email, phone, token }){
+  const { data, error } = await supabase.auth.verifyOtp({
+    email, phone,
+    token,
+    type: "email" // if phone, use type:"sms"
+  });
+  if(error) throw error;
+  return data;
+}
+
+async function loadProfile(){
+  const { data: { user } } = await supabase.auth.getUser();
+  if(!user) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+  if(error) console.warn(error);
+  return data || { id:user.id, username:user.email || "staff" };
+}
+
+/* =======================
+   ORDERS CRUD + REALTIME
+======================= */
+async function fetchOrders(){
+  // Show active orders only
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, created_at, status, spicy, extra_sauce, note")
+    .in("status", ["queued","grilling","ready"])
+    .order("created_at", { ascending:true });
+  if(error) throw error;
+
+  // items in batch
+  const orderIds = (data||[]).map(o=>o.id);
+  let items = [];
+  if(orderIds.length){
+    const r = await supabase
+      .from("order_items")
+      .select("order_id, item_code, qty")
+      .in("order_id", orderIds);
+    if(r.error) throw r.error;
+    items = r.data || [];
+  }
+
+  const byId = new Map();
+  for(const o of (data||[])) byId.set(o.id, {...o, items:[]});
+  for(const it of items){
+    const o = byId.get(it.order_id);
+    if(o) o.items.push(it);
+  }
+  state.orders = Array.from(byId.values());
+  renderQueue();
+  renderDisplay();
+}
+
+function summarizeItems(items){
+  const parts = [];
+  for(const it of items){
+    if(it.qty>0) parts.push(`${ITEM_LABEL[it.item_code]||it.item_code}×${it.qty}`);
+  }
+  return parts.join(" • ") || "—";
+}
+
+function ageTimer(created_at){
+  const ms = Date.now() - new Date(created_at).getTime();
+  const s = Math.max(0, Math.floor(ms/1000));
+  const m = Math.floor(s/60);
+  const r = s%60;
+  return m>0 ? `${m}m ${r}s` : `${r}s`;
+}
+
+function renderQueue(){
+  const cols = {
+    queued: $("colQueued"),
+    grilling: $("colGrilling"),
+    ready: $("colReady")
+  };
+  Object.values(cols).forEach(c=> c.innerHTML = "");
+
+  const counts = { queued:0, grilling:0, ready:0 };
+  for(const o of state.orders){
+    counts[o.status]++;
+
+    const card = document.createElement("div");
+    card.className = "orderCard";
+    card.dataset.id = o.id;
+
+    const top = document.createElement("div");
+    top.className = "orderTop";
+    top.innerHTML = `
+      <div class="orderNum">${orderHash(o.id)}</div>
+      <div class="timer">${ageTimer(o.created_at)}</div>
+    `;
+
+    const items = document.createElement("div");
+    items.className = "itemsLine";
+    items.textContent = summarizeItems(o.items) + (o.spicy ? " • 🔥" : "") + (o.extra_sauce ? " • 🍯" : "");
+
+    const hint = document.createElement("div");
+    hint.className = "muted";
+    hint.textContent = "Tap once to move →";
+
+    card.appendChild(top);
+    card.appendChild(items);
+    card.appendChild(hint);
+
+    card.addEventListener("click", ()=> advanceOrder(o));
+    cols[o.status].appendChild(card);
+  }
+
+  $("countQueued").textContent = counts.queued;
+  $("countGrilling").textContent = counts.grilling;
+  $("countReady").textContent = counts.ready;
+}
+
+function renderDisplay(){
+  if(!state.displayMode) return;
+
+  const ready = state.orders.filter(o=>o.status==="ready");
+  const grilling = state.orders.filter(o=>o.status==="grilling");
+  const queued = state.orders.filter(o=>o.status==="queued");
+
+  // NOW SERVING: prefer grilling, else queued, else ready
+  const now = grilling[0] || queued[0] || ready[0] || null;
+  $("nowServing").textContent = now ? orderHash(now.id) : "#---";
+
+  const list = $("readyList");
+  list.innerHTML = "";
+  for(const o of ready.slice(0,6)){
+    const chip = document.createElement("div");
+    chip.className = "readyChip";
+    chip.textContent = orderHash(o.id);
+    list.appendChild(chip);
+  }
+}
+
+async function advanceOrder(order){
+  const next = STATUS_FLOW[order.status];
+  if(!next) return;
+
+  // one-tap "complete" for READY->COMPLETED (pickup verification)
+  if(order.status==="ready"){
+    // pickup verification: confirm by tapping card once (already)
+    await setOrderStatus(order.id, "completed", { announce:true });
+    toast(`${orderHash(order.id)} completed`);
+    return;
+  }
+
+  await setOrderStatus(order.id, next, { announce: next==="ready" });
+  toast(`${orderHash(order.id)} → ${next.toUpperCase()}`);
+}
+
+async function setOrderStatus(orderId, status, { announce=false }={}){
+  const action = { type:"status", orderId, prev: state.orders.find(o=>o.id===orderId)?.status, next: status, ts: Date.now() };
+  state.lastActions.push(action);
+
+  // offline-safe: queue pending update
+  if(!navigator.onLine){
+    await queuePending({ kind:"update_status", orderId, status });
+    applyLocalStatus(orderId, status);
+    if(announce && status==="ready") callout(orderId);
+    renderQueue(); renderDisplay();
+    return;
+  }
+
+  const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
+  if(error){
+    // fallback to pending if network flakes
+    await queuePending({ kind:"update_status", orderId, status });
+    applyLocalStatus(orderId, status);
+  }
+  if(announce && status==="ready") callout(orderId);
+  await fetchOrders();
+}
+
+function applyLocalStatus(orderId, status){
+  const o = state.orders.find(x=>x.id===orderId);
+  if(o) o.status = status;
+  // remove completed/canceled from local list
+  if(status==="completed" || status==="canceled"){
+    state.orders = state.orders.filter(x=>x.id!==orderId);
+  }
+}
+
+/* =======================
+   ORDER ENTRY
+======================= */
+function renderDraft(){
+  ["pork","chicken","isaw","rice","drinks"].forEach(k=>{
+    $( "q_"+k ).textContent = state.draft[k];
+  });
+  $("tgSpicy").classList.toggle("on", state.draft.spicy);
+  $("tgSauce").classList.toggle("on", state.draft.sauce);
+  $("tgSound").classList.toggle("on", state.sound);
+  $("tgTTS").classList.toggle("on", state.tts);
+}
+function clearDraft(){
+  state.draft = { pork:0, chicken:0, isaw:0, rice:0, drinks:0, spicy:false, sauce:false };
+  state.decMode = false;
+  renderDraft();
+  autosaveDraft();
+}
+async function autosaveDraft(){
+  await idbPut("draft", "draft", state.draft);
+}
+async function loadDraft(){
+  const d = await idbGet("draft","draft");
+  if(d) state.draft = d;
+  renderDraft();
+}
+
+async function computeNextOrderLabel(){
+  // purely UI. Real order id is created by DB identity.
+  // We look up the last order id today and display +1.
+  if(!navigator.onLine){
+    $("nextOrder").textContent = "#OFF";
+    return;
+  }
+  const start = new Date();
+  start.setHours(0,0,0,0);
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, created_at")
+    .gte("created_at", start.toISOString())
+    .order("id", { ascending:false })
+    .limit(1);
+  if(error){ $("nextOrder").textContent = "#---"; return; }
+  const last = data?.[0]?.id || 0;
+  $("nextOrder").textContent = `#${pad3((Number(last)+1)%1000 || (Number(last)+1))}`;
+}
+
+async function createOrder(){
+  const items = ["pork","chicken","isaw","rice","drinks"]
+    .map(code=>({ code, qty: state.draft[code] }))
+    .filter(x=>x.qty>0);
+
+  if(items.length===0){
+    toast("Select at least 1 item");
+    return;
+  }
+
+  const payload = {
+    spicy: !!state.draft.spicy,
+    extra_sauce: !!state.draft.sauce,
+    status: "queued"
+  };
+
+  // Undo support: if last action is create, allow cancel
+  const localActionId = crypto.randomUUID();
+
+  if(!navigator.onLine){
+    // offline create
+    await queuePending({ kind:"create_order", payload, items, localActionId });
+    toast("Saved offline ✅");
+    clearDraft();
+    await computeNextOrderLabel();
+    return;
+  }
+
+  const { data: orderRow, error } = await supabase
+    .from("orders")
+    .insert(payload)
+    .select("id, created_at, status, spicy, extra_sauce")
+    .single();
+  if(error){
+    // fallback to pending
+    await queuePending({ kind:"create_order", payload, items, localActionId });
+    toast("Saved offline ✅");
+    clearDraft();
+    await computeNextOrderLabel();
+    return;
+  }
+
+  const itemsRows = items.map(x=>({ order_id: orderRow.id, item_code: x.code, qty: x.qty }));
+  const r2 = await supabase.from("order_items").insert(itemsRows);
+  if(r2.error){
+    // still keep order; user can fix later
+    console.warn(r2.error);
+  }
+
+  state.lastActions.push({ type:"create", orderId: orderRow.id, ts: Date.now() });
+  toast(`Order ${orderHash(orderRow.id)} queued`);
+  clearDraft();
+  await computeNextOrderLabel();
+  await fetchOrders();
+}
+
+/* =======================
+   PENDING SYNC QUEUE
+======================= */
+async function queuePending(obj){
+  const row = { id: crypto.randomUUID(), ...obj, ts: Date.now() };
+  await idbPut("pending", null, row);
+}
+async function syncPending(){
+  if(!navigator.onLine) return;
+  const pending = await idbGetAll("pending");
+  if(!pending.length) return;
+
+  // process in FIFO
+  pending.sort((a,b)=>a.ts-b.ts);
+
+  for(const job of pending){
+    try{
+      if(job.kind==="create_order"){
+        const { payload, items } = job;
+
+        const { data: orderRow, error } = await supabase
+          .from("orders")
+          .insert(payload)
+          .select("id")
+          .single();
+        if(error) throw error;
+
+        const rows = items.map(x=>({ order_id: orderRow.id, item_code: x.code, qty: x.qty }));
+        const r2 = await supabase.from("order_items").insert(rows);
+        if(r2.error) throw r2.error;
+
+        await idbDel("pending", job.id);
+      }
+
+      if(job.kind==="update_status"){
+        const { error } = await supabase.from("orders").update({ status: job.status }).eq("id", job.orderId);
+        if(error) throw error;
+        await idbDel("pending", job.id);
+      }
+    } catch(e){
+      // stop if server fails, keep jobs
+      console.warn("sync failed:", e);
+      break;
+    }
+  }
+  await fetchOrders();
+  await computeNextOrderLabel();
+}
+
+/* =======================
+   CALL OUT: SOUND + TTS
+======================= */
+function beep(){
+  // tiny beep via WebAudio (no file needed)
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = "sine";
+  o.frequency.value = 880;
+  g.gain.value = 0.05;
+  o.connect(g); g.connect(ctx.destination);
+  o.start();
+  setTimeout(()=>{ o.stop(); ctx.close(); }, 150);
+}
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.95;
+  u.pitch = 1.0;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+function callout(orderId){
+  if(state.sound) beep();
+  if(state.tts) speak(`Order number ${Number(orderId)} is ready`);
+}
+
+/* =======================
+   UNDO (one-tap)
+======================= */
+async function undo(){
+  const a = state.lastActions.pop();
+  if(!a){ toast("Nothing to undo"); return; }
+
+  if(a.type==="status"){
+    // revert status
+    if(!a.prev) return;
+    await setOrderStatus(a.orderId, a.prev, { announce:false });
+    toast("Undone");
+  }
+
+  if(a.type==="create"){
+    // cancel the created order
+    if(!navigator.onLine){
+      toast("Undo create needs online (or implement offline cancel)");
+      return;
+    }
+    await supabase.from("orders").update({ status:"canceled" }).eq("id", a.orderId);
+    await fetchOrders();
+    toast("Order canceled");
+  }
+}
+
+/* =======================
+   DISPLAY MODE
+======================= */
+function setDisplayMode(on){
+  state.displayMode = on;
+  $("displayBox").style.display = on ? "grid" : "none";
+  $("btnDisplayMode").textContent = on ? "🧾 Entry" : "📺 Display";
+  renderDisplay();
+}
+
+/* =======================
+   REALTIME SUBSCRIPTION
+======================= */
+let ordersChannel = null;
+
+function subscribeRealtime(){
+  if(ordersChannel) return;
+  ordersChannel = supabase.channel("bbq-queue")
+    .on("postgres_changes", { event:"*", schema:"public", table:"orders" }, () => fetchOrders())
+    .on("postgres_changes", { event:"*", schema:"public", table:"order_items" }, () => fetchOrders())
+    .subscribe();
+}
+
+/* =======================
+   INIT + UI EVENTS
+======================= */
+async function init(){
+  idb = await openIDB();
+  setNetUI();
+
+  // theme
+  const savedTheme = localStorage.getItem("theme");
+  if(savedTheme) $("app").dataset.theme = savedTheme;
+
+  // pin pad
+  const pg = $("pinGrid");
+  const nums = ["1","2","3","4","5","6","7","8","9","0"];
+  nums.forEach(n=>{
+    const b = document.createElement("button");
+    b.className="pinBtn";
+    b.textContent=n;
+    b.addEventListener("click", ()=>pinPress(n));
+    pg.appendChild(b);
+  });
+  $("pinBack").addEventListener("click", ()=>{
+    state.pinEntered = state.pinEntered.slice(0,-1);
+    renderPinDots();
+  });
+  $("pinClear").addEventListener("click", ()=>{
+    state.pinEntered = "";
+    renderPinDots();
+  });
+
+  // buttons
+  $("btnTheme").addEventListener("click", toggleTheme);
+  $("btnLock").addEventListener("click", ()=>showLock(true));
+  $("btnLockView").addEventListener("click", ()=>showLock(true));
+  $("btnUndo").addEventListener("click", undo);
+  $("btnClear").addEventListener("click", clearDraft);
+  $("btnConfirm").addEventListener("click", createOrder);
+  $("btnRefresh").addEventListener("click", async()=>{ await fetchOrders(); await computeNextOrderLabel(); });
+  $("btnDisplayMode").addEventListener("click", ()=> setDisplayMode(!state.displayMode));
+  $("btnLogout").addEventListener("click", async()=>{
+    await supabase.auth.signOut();
+    state.session=null; state.profile=null;
+    route();
+  });
+
+  // toggles
+  $("tgSpicy").addEventListener("click", ()=>{ state.draft.spicy = !state.draft.spicy; renderDraft(); autosaveDraft(); });
+  $("tgSauce").addEventListener("click", ()=>{ state.draft.sauce = !state.draft.sauce; renderDraft(); autosaveDraft(); });
+  $("tgSound").addEventListener("click", ()=>{ state.sound = !state.sound; renderDraft(); });
+  $("tgTTS").addEventListener("click", ()=>{ state.tts = !state.tts; renderDraft(); });
+
+  // menu tap
+  document.querySelectorAll(".menuBtn[data-item]").forEach(btn=>{
+    btn.addEventListener("click", async()=>{
+      const k = btn.dataset.item;
+      if(state.decMode){
+        state.draft[k] = Math.max(0, state.draft[k]-1);
+      } else {
+        state.draft[k] = Math.min(99, state.draft[k]+1);
+      }
+      renderDraft();
+      await autosaveDraft();
+    });
+  });
+  $("btnMinus").addEventListener("click", ()=>{
+    state.decMode = !state.decMode;
+    toast(state.decMode ? "Decrement mode ON" : "Decrement mode OFF");
+  });
+
+  // LOGIN UI
+  $("sendEmail").addEventListener("click", async()=>{
+    try{
+      const user = $("lgUser").value.trim();
+      const email = await getEmailByUsername(user);
+      if(!email) { toast("Use email as username (or add mapping)"); return; }
+      await sendEmailOTP(email);
+      $("loginHint").textContent = "OTP sent to email. Enter code and press LOGIN.";
+      toast("OTP sent");
+    }catch(e){ toast(e.message || "Failed"); }
+  });
+
+  $("sendSMS").addEventListener("click", async()=>{
+    try{
+      const phone = prompt("Enter phone number (E.164, e.g. +639xxxxxxxxx):");
+      if(!phone) return;
+      await sendSMSOTP(phone);
+      $("loginHint").textContent = "OTP sent via SMS. Enter code and press LOGIN.";
+      toast("OTP sent");
+    }catch(e){ toast(e.message || "Failed"); }
+  });
+
+  $("btnLogin").addEventListener("click", async()=>{
+    try{
+      // Simplified: verify OTP (email) to create a session.
+      const user = $("lgUser").value.trim();
+      const code = $("lgCode").value.trim();
+      const email = await getEmailByUsername(user);
+      if(!email) { toast("Use email as username (or add mapping)"); return; }
+      if(!code) { toast("Enter OTP code"); return; }
+
+      await verifyOTP({ email, token: code });
+      toast("Logged in");
+      route();
+    }catch(e){
+      toast(e.message || "Login failed");
+    }
+  });
+
+  // load draft
+  await loadDraft();
+
+  // auth state
+  supabase.auth.onAuthStateChange(()=> route());
+
+  // PWA
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+
+  route();
+}
+
+async function route(){
+  const { data: { session } } = await supabase.auth.getSession();
+  state.session = session;
+
+  if(!session){
+    $("viewLogin").style.display = "grid";
+    $("viewMain").style.display = "none";
+    $("who").textContent = "Not signed in";
+    return;
+  }
+
+  $("viewLogin").style.display = "none";
+  $("viewMain").style.display = "block";
+
+  state.profile = await loadProfile();
+  $("who").textContent = state.profile?.username || session.user?.email || "staff";
+
+  subscribeRealtime();
+  await syncPending();
+  await computeNextOrderLabel();
+  await fetchOrders();
+  renderDraft();
+}
+
+// refresh timers every second without re-fetch
+setInterval(()=>{
+  if(!$("viewMain").style.display || $("viewMain").style.display==="none") return;
+  renderQueue();
+  if(state.displayMode) renderDisplay();
+}, 1000);
+
+init();
+</script>
+</body>
+</html>
